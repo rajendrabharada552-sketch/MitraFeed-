@@ -1,0 +1,177 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Outfit", system-ui, sans-serif;
+    --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+    --accent-main: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, 0.16);
+    --card-bg-opacity: 0.72;
+  }
+
+  html,
+  body {
+    font-family: var(--font-body);
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-logo {
+    font-family: "Grand Hotel", "Outfit", cursive, sans-serif;
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Custom translucent glass card surface tuned by MitraFeed BG Studio */
+.gb-glass {
+  background-color: rgba(255, 255, 255, var(--card-bg-opacity));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dark .gb-glass {
+  background-color: rgba(15, 20, 30, var(--card-bg-opacity));
+}
+
+.gb-glass-strong {
+  background-color: rgba(255, 255, 255, min(0.94, calc(var(--card-bg-opacity) + 0.16)));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.dark .gb-glass-strong {
+  background-color: rgba(12, 16, 25, min(0.94, calc(var(--card-bg-opacity) + 0.16)));
+}
+
+/* Hide scrollbars cleanly for horizontal stories row & reels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.protect-media {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Instagram & Selfie-style image filters */
+.filter-normal {
+  filter: none;
+}
+.filter-selfie-glow {
+  filter: brightness(1.08) contrast(1.03) saturate(1.1) sepia(0.06);
+}
+.filter-peach {
+  filter: brightness(1.07) saturate(1.16) sepia(0.16) hue-rotate(-10deg) contrast(1.02);
+}
+.filter-soft-skin {
+  filter: brightness(1.09) contrast(0.95) saturate(1.04) sepia(0.05);
+}
+.filter-rose-gold {
+  filter: brightness(1.06) saturate(1.18) sepia(0.22) hue-rotate(-18deg) contrast(1.04);
+}
+.filter-golden {
+  filter: sepia(0.22) saturate(1.32) contrast(1.06) brightness(1.04);
+}
+.filter-sunset {
+  filter: sepia(0.28) saturate(1.42) hue-rotate(-12deg) contrast(1.08) brightness(1.02);
+}
+.filter-vintage {
+  filter: sepia(0.36) contrast(0.94) brightness(1.01) saturate(0.86);
+}
+.filter-retro-90s {
+  filter: contrast(1.06) brightness(1.02) sepia(0.2) saturate(1.12) hue-rotate(-4deg);
+}
+.filter-film {
+  filter: contrast(0.94) brightness(1.03) saturate(0.88) sepia(0.14);
+}
+.filter-cinema {
+  filter: contrast(1.22) brightness(0.96) saturate(0.92) sepia(0.12) hue-rotate(8deg);
+}
+.filter-moody {
+  filter: contrast(1.18) brightness(0.92) saturate(0.82);
+}
+.filter-neon-pop {
+  filter: saturate(1.62) contrast(1.18) hue-rotate(12deg) brightness(1.04);
+}
+.filter-vivid {
+  filter: saturate(1.42) contrast(1.08);
+}
+.filter-cool-mint {
+  filter: brightness(1.05) contrast(1.03) saturate(1.08) hue-rotate(14deg);
+}
+.filter-arctic {
+  filter: brightness(1.07) contrast(1.08) saturate(0.82) hue-rotate(18deg);
+}
+.filter-emerald {
+  filter: contrast(1.08) saturate(1.24) hue-rotate(24deg) brightness(0.99);
+}
+.filter-bw {
+  filter: grayscale(1) contrast(1.14);
+}
+.filter-noir {
+  filter: grayscale(1) contrast(1.42) brightness(0.9);
+}
+
+/* Subtle heart pop animation for double-tap like */
+@keyframes heartPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+.animate-heart-pop {
+  animation: heartPop 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Smooth slide-up sheet */
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheetIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-heart-pop,
+  .animate-sheet-in {
+    animation: none;
+  }
+}

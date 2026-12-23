@@ -1,0 +1,445 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidAccentColor(color) {
+      return color in ['amber', 'rose', 'emerald', 'sky', 'violet'];
+    }
+
+    function isValidThemeMode(mode) {
+      return mode in ['dark', 'light'];
+    }
+
+    function isValidMediaType(mediaType) {
+      return mediaType in ['photo', 'reel'];
+    }
+
+    function isValidFilterName(filterName) {
+      return filterName in ['Normal', 'Golden', 'Film', 'Moody', 'B&W', 'Vivid'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['Travel', 'Architecture', 'Coffee', 'Portraits', 'Lifestyle', 'Community Help'];
+    }
+
+    function isValidReportReason(reason) {
+      return reason in [
+        'Spam or misleading',
+        'Copyright / stolen content',
+        'Harassment or hate',
+        'Inappropriate media',
+        'Fake help request'
+      ];
+    }
+
+    function isValidVisibility(visibility) {
+      return visibility in ['public', 'private'];
+    }
+
+    function isValidSender(sender) {
+      return sender in ['me', 'them'];
+    }
+
+    // Validation Blueprints (never call existing() or diff() inside these helpers)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'username', 'displayName', 'bio', 'avatarUrl',
+        'followersCount', 'followingCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'username', 'displayName', 'bio', 'avatarUrl',
+        'followersCount', 'followingCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      data.uid == request.auth.uid &&
+      isValidId(data.uid) &&
+      isValidShortString(data.username, 2, 32) &&
+      isValidShortString(data.displayName, 1, 50) &&
+      isValidShortString(data.bio, 0, 160) &&
+      isValidShortString(data.avatarUrl, 0, 500) &&
+      isValidNumberRange(data.followersCount, 0, 10000000) &&
+      isValidNumberRange(data.followingCount, 0, 10000000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'bgPresetId', 'chatBgPresetId', 'bgBlur', 'bgDim',
+        'cardOpacity', 'accentColor', 'themeMode', 'hideSeenReceipts',
+        'hideTypingIndicator', 'ghostStoryView', 'showDownloadButton',
+        'doubleTapLike', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'bgPresetId', 'chatBgPresetId', 'bgBlur', 'bgDim',
+        'cardOpacity', 'accentColor', 'themeMode', 'hideSeenReceipts',
+        'hideTypingIndicator', 'ghostStoryView', 'showDownloadButton',
+        'doubleTapLike', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidShortString(data.bgPresetId, 1, 40) &&
+      isValidShortString(data.chatBgPresetId, 1, 40) &&
+      isValidNumberRange(data.bgBlur, 0, 24) &&
+      isValidNumberRange(data.bgDim, 0, 85) &&
+      isValidNumberRange(data.cardOpacity, 35, 100) &&
+      isValidAccentColor(data.accentColor) &&
+      isValidThemeMode(data.themeMode) &&
+      data.hideSeenReceipts is bool &&
+      data.hideTypingIndicator is bool &&
+      data.ghostStoryView is bool &&
+      data.showDownloadButton is bool &&
+      data.doubleTapLike is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data, postId) {
+      return data.keys().hasAll([
+        'id', 'authorId', 'authorUsername', 'authorDisplayName', 'authorAvatar',
+        'caption', 'location', 'mediaUrl', 'mediaType', 'filterName', 'category',
+        'likesCount', 'commentsCount', 'visibility', 'allowDownload', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'authorId', 'authorUsername', 'authorDisplayName', 'authorAvatar',
+        'caption', 'location', 'mediaUrl', 'mediaType', 'filterName', 'category',
+        'likesCount', 'commentsCount', 'visibility', 'allowDownload', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id == postId &&
+      isValidId(data.id) &&
+      isValidId(data.authorId) &&
+      isValidShortString(data.authorUsername, 1, 32) &&
+      isValidShortString(data.authorDisplayName, 1, 50) &&
+      isValidShortString(data.authorAvatar, 0, 500) &&
+      isValidShortString(data.caption, 0, 500) &&
+      isValidShortString(data.location, 0, 80) &&
+      isValidShortString(data.mediaUrl, 1, 500) &&
+      isValidMediaType(data.mediaType) &&
+      isValidFilterName(data.filterName) &&
+      isValidCategory(data.category) &&
+      isValidNumberRange(data.likesCount, 0, 10000000) &&
+      isValidNumberRange(data.commentsCount, 0, 10000000) &&
+      isValidVisibility(data.visibility) &&
+      data.allowDownload is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, postId) {
+      return data.keys().hasAll(['postId', 'authorId', 'authorUsername', 'text', 'createdAt']) &&
+      data.keys().hasOnly(['postId', 'authorId', 'authorUsername', 'text', 'createdAt']) &&
+      data.postId == postId &&
+      isValidId(data.postId) &&
+      data.authorId == request.auth.uid &&
+      isValidId(data.authorId) &&
+      isValidShortString(data.authorUsername, 1, 32) &&
+      isValidShortString(data.text, 1, 300) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPostRef(data, userId, postId) {
+      return data.keys().hasAll(['ownerId', 'postId', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'postId', 'createdAt']) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.postId == postId &&
+      isValidId(data.postId) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'threadId', 'sender', 'senderName', 'text', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'threadId', 'sender', 'senderName', 'text', 'createdAt']) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidId(data.threadId) &&
+      data.threadId.size() <= 64 &&
+      isValidSender(data.sender) &&
+      isValidShortString(data.senderName, 1, 50) &&
+      isValidShortString(data.text, 1, 400) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserReport(data, userId) {
+      return data.keys().hasAll(['ownerId', 'targetPostId', 'targetUsername', 'reason', 'details', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'targetPostId', 'targetUsername', 'reason', 'details', 'createdAt']) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidId(data.targetPostId) &&
+      isValidShortString(data.targetUsername, 1, 32) &&
+      isValidReportReason(data.reason) &&
+      isValidShortString(data.details, 0, 300) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidBlockedUser(data, userId, blockedId) {
+      return data.keys().hasAll(['ownerId', 'blockedId', 'username', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'blockedId', 'username', 'createdAt']) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.blockedId == blockedId &&
+      isValidId(data.blockedId) &&
+      isValidShortString(data.username, 1, 32) &&
+      data.createdAt is timestamp;
+    }
+
+    // Users public profiles (no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().followersCount == 0 &&
+        incoming().followingCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'displayName', 'bio', 'avatarUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+
+      // Private preferences (GB photo background & privacy toggles)
+      match /private/preferences {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidUserPreferences(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidUserPreferences(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bgPresetId', 'chatBgPresetId', 'bgBlur', 'bgDim', 'cardOpacity',
+            'accentColor', 'themeMode', 'hideSeenReceipts', 'hideTypingIndicator',
+            'ghostStoryView', 'showDownloadButton', 'doubleTapLike', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+      }
+
+      // Owner-only saved/bookmarked posts
+      match /savedPosts/{postId} {
+        allow get: if isValidId(userId) && isValidId(postId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(postId) &&
+          isOwner(userId) &&
+          isValidPostRef(incoming(), userId, postId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(postId) && isOwner(userId);
+      }
+
+      // Owner-only liked post index
+      match /likedPosts/{postId} {
+        allow get: if isValidId(userId) && isValidId(postId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(postId) &&
+          isOwner(userId) &&
+          isValidPostRef(incoming(), userId, postId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(postId) && isOwner(userId);
+      }
+
+      // Owner-only chat message logs
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      // Owner-only submitted moderation reports
+      match /reports/{reportId} {
+        allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(reportId) &&
+          isOwner(userId) &&
+          isValidUserReport(incoming(), userId) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(reportId) && isOwner(userId);
+      }
+
+      // Owner-only blocked creators
+      match /blockedUsers/{blockedId} {
+        allow get: if isValidId(userId) && isValidId(blockedId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(blockedId) &&
+          isOwner(userId) &&
+          isValidBlockedUser(incoming(), userId, blockedId) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(blockedId) && isOwner(userId);
+      }
+    }
+
+    // Posts collection (public feed + owner private posts)
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+      allow list: if resource.data.visibility == 'public' ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidPost(incoming(), postId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidPost(incoming(), postId) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Author edits post details (including download permission)
+          (existing().authorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'caption', 'location', 'filterName', 'category', 'visibility', 'allowDownload', 'updatedAt'
+            ])) ||
+          // Action 2: Atomic like (+1) paired with likedPosts create
+          (existing().visibility == 'public' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount + 1 &&
+            !exists(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId)) &&
+            existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId))) ||
+          // Action 3: Atomic unlike (-1) paired with likedPosts delete
+          (existing().visibility == 'public' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount - 1 &&
+            exists(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId)) &&
+            !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/likedPosts/$(postId))) ||
+          // Action 4: Comment counter increment (+1)
+          ((existing().visibility == 'public' || existing().authorId == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+            incoming().commentsCount == existing().commentsCount + 1)
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(postId) &&
+        existing().authorId == request.auth.uid;
+
+      // Comments subcollection (Master Gate checks parent post)
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && (
+          get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public' ||
+          (isSignedIn() && get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid)
+        );
+        allow list: if isSignedIn() && (
+          get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public' ||
+          get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+        );
+
+        allow create: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          isValidComment(incoming(), postId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/posts/$(postId)) &&
+          (get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public' ||
+            get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid);
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(postId) &&
+          isValidId(commentId) &&
+          existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}

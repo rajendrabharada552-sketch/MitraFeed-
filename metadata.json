@@ -1,0 +1,6 @@
+{
+  "name": "MitraFeed",
+  "description": "MitraFeed — Apni feed, apni community. Photo feed, stories, reels, songs, chat, and custom photo backgrounds with owner download locks.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
